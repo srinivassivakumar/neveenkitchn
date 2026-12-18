@@ -3,10 +3,12 @@
   "private": true,
   "workspaces": ["apps/*", "packages/*"],
   "devDependencies": {
+    "qrcode": "^1.5.4",
     "sharp": "^0.33.5"
   },
   "scripts": {
     "icons": "node scripts/make-icons.mjs",
+    "qr": "node scripts/make-qr.mjs",
     "dev:backend": "npm -w @nk/backend run dev",
     "dev:pwa": "npm -w @nk/customer-pwa run dev",
     "dev:owner": "npm -w @nk/owner-app run dev",

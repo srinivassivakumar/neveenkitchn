@@ -79,14 +79,25 @@ export function createApp(db: Db, cfg: AppConfig) {
     res.json({ status: "ok", version: getMenu(db).version, liveClients: clientCount(), uptime: process.uptime() });
   });
 
+  // App shell files must revalidate so CloudFront/browsers pick up new deploys; hashed assets can cache.
+  const staticOpts = {
+    maxAge: "1h",
+    setHeaders: (res: express.Response, filePath: string) => {
+      if (/(\.html|sw\.js|registerSW\.js|\.webmanifest)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache");
+    },
+  };
+
   if (cfg.ownerDir) {
-    app.use("/owner", express.static(cfg.ownerDir, { maxAge: "1h" }));
+    app.use("/owner", express.static(cfg.ownerDir, staticOpts));
     app.get(/^\/owner(\/.*)?$/, (_req, res) => res.sendFile("index.html", { root: cfg.ownerDir }));
   }
 
   if (cfg.staticDir) {
-    app.use(express.static(cfg.staticDir, { maxAge: "1h" }));
-    app.get(/^\/(?!api).*/, (_req, res) => res.sendFile("index.html", { root: cfg.staticDir }));
+    app.use(express.static(cfg.staticDir, staticOpts));
+    app.get(/^\/(?!api).*/, (_req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile("index.html", { root: cfg.staticDir });
+    });
   }
   return app;
 }
