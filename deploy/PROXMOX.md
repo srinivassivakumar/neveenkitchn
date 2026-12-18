@@ -42,3 +42,22 @@ sudo tailscale funnel --bg 3000      # public https://<node>.<tailnet>.ts.net
 Funnel has non-published bandwidth limits and only listens on ports 443/8443/10000. Load-test with ~150 live clients before launch. If you put CloudFront in front, use the Funnel URL as the origin, disable caching for `/api/*`, and raise the origin response timeout (the 15 s keep-alive covers the default).
 
 The QR code and the Android app's `VITE_API_URL` must use that public https URL.
+
+## 5. AWS CloudFront in front (as deployed)
+
+Customers reach `https://d142zvqo4sj9pg.cloudfront.net`; CloudFront forwards to the Funnel address of the VM (`https://naveen.tail9671e7.ts.net`).
+
+| Path | Behaviour |
+|---|---|
+| `/api/menu` | Cached 2 s at the edge (the app sends `s-maxage=2`); all methods allowed so the owner's `PUT` still passes through |
+| `/api/*` | Never cached; all methods; viewer headers (including `Authorization`) forwarded |
+| everything else | Cached per the app's headers; HTML, `sw.js` and the manifest are `no-cache` |
+
+**Why polling, not live streams:** Tailscale Funnel dropped about half of 100 simultaneous long-lived SSE streams. The customer app therefore checks the menu every ~5 s and CloudFront absorbs the load. A change reaches customers in about 2-8 s. Load test (100 customers, 3 live changes, 60 s hold): 300/300 updates delivered, 0 drops, p95 7.1 s; 300 customers also passed with the VM at under 1% CPU.
+
+```bash
+# re-run the load test any time (publishes real changes, then restores the menu)
+OWNER_USER=naveen OWNER_PASS=... MODE=poll RAMP_MS=50 node scripts/load-test.mjs https://<cloudfront-url> 100 3 60
+```
+
+Keep `s-maxage` low: it is also how long an edge may show the previous menu after Naveen presses Update menu.
