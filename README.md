@@ -13,6 +13,12 @@ packages/
 deploy/          VM setup, backup and auto-update scripts
 ```
 
+## Downloads
+
+- **Owner Android app (debug build):** [latest release](https://github.com/srinivassivakumar/neveenkitchn/releases/latest) -> `NaveensKitchen-owner-debug.apk`. Sideload it on Naveen's phone. It talks to the live server through CloudFront and needs the owner login.
+- **Print-ready QR code:** same release (`naveens-kitchen-qr.png`) or `assets/qr/` in this repo.
+- **Live site:** https://d142zvqo4sj9pg.cloudfront.net/ (customers) and https://d142zvqo4sj9pg.cloudfront.net/owner/ (owner).
+
 ## Run locally
 
 ```bash
