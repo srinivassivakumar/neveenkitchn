@@ -73,7 +73,6 @@ function Landing() {
       >
         View menu on website
       </button>
-      <p className="mt-6 text-lg text-ink/80">Live menu</p>
 
       {help && (
         <div
