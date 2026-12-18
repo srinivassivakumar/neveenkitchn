@@ -34,14 +34,20 @@ export function App() {
 function Landing() {
   const [deferred, setDeferred] = useState<InstallPromptEvent | null>(null);
   const [help, setHelp] = useState(false);
+  const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setDeferred(e as InstallPromptEvent);
     };
+    const onInstalled = () => setInstalled(true);
     window.addEventListener("beforeinstallprompt", onPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
 
   const install = async () => {
@@ -49,7 +55,7 @@ function Landing() {
       await deferred.prompt();
       const { outcome } = await deferred.userChoice;
       setDeferred(null);
-      if (outcome === "accepted") goMenu();
+      if (outcome === "accepted") setInstalled(true); // thank the customer; don't jump to the menu
     } else {
       setHelp(true);
     }
@@ -61,12 +67,22 @@ function Landing() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
       <Logo size={300} />
       <h1 className="mt-10 text-4xl font-extrabold leading-tight">What&rsquo;s cooking today?</h1>
-      <button
-        onClick={install}
-        className="mt-10 w-full rounded-xl bg-brand py-4 text-xl font-bold text-white active:bg-brand-dark"
-      >
-        Install app
-      </button>
+      {installed ? (
+        <div
+          role="status"
+          className="mt-10 w-full rounded-xl border-2 border-live/30 bg-white px-5 py-5 text-center"
+        >
+          <p className="text-3xl font-extrabold text-live">Thank you!</p>
+          <p className="mt-2 text-lg text-ink/80">Naveen&rsquo;s Kitchen is on your phone now. Open it from your home screen.</p>
+        </div>
+      ) : (
+        <button
+          onClick={install}
+          className="mt-10 w-full rounded-xl bg-brand py-4 text-xl font-bold text-white active:bg-brand-dark"
+        >
+          Install app
+        </button>
+      )}
       <button
         onClick={goMenu}
         className="mt-4 w-full rounded-xl border-2 border-brand bg-white py-4 text-xl font-bold"
