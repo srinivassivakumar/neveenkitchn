@@ -27,7 +27,7 @@ export function App() {
 function Header({ right }: { right?: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between border-b border-ink/10 pb-3">
-      <Logo size={170} />
+      <Logo size={200} />
       {right}
     </div>
   );
@@ -56,7 +56,7 @@ function Login({ onDone }: { onDone: () => void }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
       <div className="flex justify-center">
-        <Logo size={260} />
+        <Logo size={306} />
       </div>
       <form onSubmit={submit} className="mt-8 space-y-4">
         <input

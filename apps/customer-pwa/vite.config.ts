@@ -9,6 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
+      injectRegister: false, // registration is done in src/main.tsx so it can poll for updates
       includeAssets: ["icon.svg"],
       manifest: {
         name: "Naveen's Kitchen",

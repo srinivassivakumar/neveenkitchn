@@ -65,7 +65,7 @@ function Landing() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
-      <Logo size={300} />
+      <Logo size={340} />
       <h1 className="mt-10 text-4xl font-extrabold leading-tight">What&rsquo;s cooking today?</h1>
       {installed ? (
         <div
@@ -120,7 +120,7 @@ function MenuScreen() {
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-9">
       <div className="flex justify-center">
-        <Logo size={200} />
+        <Logo size={236} />
       </div>
       <hr className="mt-4 border-ink/10" />
 
