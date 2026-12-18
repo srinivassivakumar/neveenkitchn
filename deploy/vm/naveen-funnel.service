@@ -1,0 +1,14 @@
+[Unit]
+Description=Naveens Kitchen public address (Tailscale Funnel to port 3000)
+Wants=tailscaled.service
+After=tailscaled.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 40); do /usr/bin/tailscale status >/dev/null 2>&1 && exit 0; sleep 3; done; exit 1'
+ExecStart=/usr/bin/tailscale funnel --bg 3000
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

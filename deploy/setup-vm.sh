@@ -80,6 +80,9 @@ EOF
 systemctl daemon-reload
 systemctl enable --now nk-backup.timer nk-update.timer
 
+echo "==> Monitoring services and checks for the Proxmox monitor"
+bash "$APP_DIR/deploy/install-monitoring.sh"
+
 echo "==> Done. Health check:"
 sleep 5
 curl -fsS "http://127.0.0.1:3000/api/health" && echo

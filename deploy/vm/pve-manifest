@@ -1,0 +1,13 @@
+#!/bin/bash
+# Describes this VM to the Proxmox monitor (/opt/pve-monitor on the host runs this every 5 minutes).
+# It merges every /etc/pve-manifest.d/*.json: keys rooms, services, checks, urls, ignore_units.
+shopt -s nullglob
+files=(/etc/pve-manifest.d/*.json)
+if [ ${#files[@]} -eq 0 ]; then echo '{}'; exit 0; fi
+jq -s '{
+  rooms:        (map(.rooms // [])        | add),
+  services:     (map(.services // [])     | add | unique),
+  checks:       (map(.checks // [])       | add),
+  urls:         (map(.urls // [])         | add),
+  ignore_units: (map(.ignore_units // []) | add | unique)
+}' "${files[@]}"

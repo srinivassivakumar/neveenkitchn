@@ -1,3 +1,7 @@
 * text=auto
 *.sh text eol=lf
 Dockerfile text eol=lf
+
+# no extension, but it is a shell script
+deploy/vm/pve-manifest text eol=lf
+*.service text eol=lf

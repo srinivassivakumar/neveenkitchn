@@ -1,0 +1,17 @@
+{
+  "services": ["docker", "tailscaled", "naveens-kitchen", "naveen-funnel", "qemu-guest-agent"],
+  "checks": [
+    { "name": "menu-api", "cmd": "/usr/local/lib/naveens-kitchen/checks/menu.sh", "heal": "systemctl restart naveens-kitchen", "every_seconds": 120 },
+    { "name": "login-path", "cmd": "/usr/local/lib/naveens-kitchen/checks/login.sh", "heal": "systemctl restart naveens-kitchen", "every_seconds": 600 },
+    { "name": "database-integrity", "cmd": "/usr/local/lib/naveens-kitchen/checks/db.sh", "every_seconds": 900 },
+    { "name": "backup-fresh", "cmd": "/usr/local/lib/naveens-kitchen/checks/backup.sh", "heal": "systemctl start nk-backup.service", "every_seconds": 1800 },
+    { "name": "timers-active", "cmd": "/usr/local/lib/naveens-kitchen/checks/timers.sh", "heal": "systemctl start nk-backup.timer nk-update.timer", "every_seconds": 900 },
+    { "name": "cloudfront-edge", "cmd": "/usr/local/lib/naveens-kitchen/checks/edge.sh", "every_seconds": 300 }
+  ],
+  "urls": [
+    { "name": "customer-landing", "url": "https://d142zvqo4sj9pg.cloudfront.net/", "every_seconds": 300 },
+    { "name": "customer-menu-api", "url": "https://d142zvqo4sj9pg.cloudfront.net/api/menu", "every_seconds": 300 },
+    { "name": "owner-web", "url": "https://d142zvqo4sj9pg.cloudfront.net/owner/", "every_seconds": 600 }
+  ],
+  "ignore_units": ["lightdm", "xrdp", "xrdp-sesman", "accounts-daemon", "colord", "polkit"]
+}
