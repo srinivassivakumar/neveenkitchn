@@ -1,0 +1,156 @@
+import { useEffect, useState } from "react";
+import { Logo } from "@nk/ui";
+import { formatWindow } from "@nk/types";
+import { WifiOff } from "lucide-react";
+import { useMenu } from "./useMenu";
+
+interface InstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches ||
+  (navigator as unknown as { standalone?: boolean }).standalone === true;
+
+const goMenu = () => {
+  window.history.pushState({}, "", "/menu");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+};
+
+export function App() {
+  const [path, setPath] = useState(window.location.pathname);
+  useEffect(() => {
+    const onPop = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // An installed app always opens straight on the menu.
+  if (path === "/menu" || isStandalone()) return <MenuScreen />;
+  return <Landing />;
+}
+
+function Landing() {
+  const [deferred, setDeferred] = useState<InstallPromptEvent | null>(null);
+  const [help, setHelp] = useState(false);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferred(e as InstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  const install = async () => {
+    if (deferred) {
+      await deferred.prompt();
+      const { outcome } = await deferred.userChoice;
+      setDeferred(null);
+      if (outcome === "accepted") goMenu();
+    } else {
+      setHelp(true);
+    }
+  };
+
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
+      <Logo size={300} />
+      <h1 className="mt-10 text-4xl font-extrabold leading-tight">What&rsquo;s cooking today?</h1>
+      <button
+        onClick={install}
+        className="mt-10 w-full rounded-xl bg-brand py-4 text-xl font-bold text-white active:bg-brand-dark"
+      >
+        Install app
+      </button>
+      <button
+        onClick={goMenu}
+        className="mt-4 w-full rounded-xl border-2 border-brand bg-white py-4 text-xl font-bold"
+      >
+        View menu on website
+      </button>
+      <p className="mt-6 text-lg text-ink/80">Live menu</p>
+
+      {help && (
+        <div
+          className="fixed inset-0 flex items-end bg-black/40"
+          onClick={() => setHelp(false)}
+          role="dialog"
+          aria-label="How to install"
+        >
+          <div className="w-full rounded-t-2xl bg-cream p-6 text-left" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-xl font-bold">Add to your home screen</h2>
+            <p className="mt-3 text-base">
+              {ios
+                ? "Tap the Share button in Safari, then choose “Add to Home Screen”."
+                : "Open your browser menu (⋮) and choose “Install app” or “Add to Home screen”."}
+            </p>
+            <button onClick={() => setHelp(false)} className="mt-5 w-full rounded-xl bg-brand py-3 font-bold text-white">
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function MenuScreen() {
+  const { menu, connection } = useMenu();
+
+  return (
+    <main className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-6">
+      <div className="flex justify-center">
+        <Logo size={200} />
+      </div>
+      <hr className="mt-4 border-ink/10" />
+
+      <div className="mt-5 flex items-center justify-between">
+        <h1 className="text-3xl font-extrabold">Currently serving</h1>
+        <span
+          className={`flex items-center gap-1.5 text-lg font-semibold ${
+            connection === "live" ? "text-live" : "text-ink/50"
+          }`}
+          aria-live="polite"
+        >
+          {connection === "offline" ? (
+            <>
+              <WifiOff size={18} /> Offline
+            </>
+          ) : (
+            <>
+              <span
+                className={`h-3 w-3 rounded-full ${connection === "live" ? "bg-live" : "animate-pulse bg-ink/30"}`}
+              />
+              {connection === "live" ? "Live" : "Connecting"}
+            </>
+          )}
+        </span>
+      </div>
+
+      {menu && menu.items.length === 0 && (
+        <p className="mt-10 rounded-xl border border-ink/10 bg-white p-6 text-center text-lg">
+          Nothing listed right now. Please check back soon!
+        </p>
+      )}
+
+      {menu && menu.items.length > 0 && (
+        <ul className="mt-4 divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
+          {menu.items.map((item) => {
+            const window_ = formatWindow(item);
+            return (
+              <li key={item.id} className="px-4 py-3">
+                <div className="text-xl font-medium">{item.name}</div>
+                {window_ && <div className="text-sm text-ink/70">Available between {window_}</div>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </main>
+  );
+}

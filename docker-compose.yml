@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    image: naveens-kitchen:latest
+    container_name: naveens-kitchen
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    volumes:
+      - kitchen-data:/data
+    labels:
+      autoheal: "true"
+
+  # Restarts any container whose HEALTHCHECK turns unhealthy (self-heal).
+  autoheal:
+    image: willfarrell/autoheal:latest
+    container_name: nk-autoheal
+    restart: always
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: 10
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  kitchen-data:

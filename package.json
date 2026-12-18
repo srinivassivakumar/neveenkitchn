@@ -1,0 +1,16 @@
+{
+  "name": "naveens-kitchen",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "devDependencies": {
+    "sharp": "^0.33.5"
+  },
+  "scripts": {
+    "icons": "node scripts/make-icons.mjs",
+    "dev:backend": "npm -w @nk/backend run dev",
+    "dev:pwa": "npm -w @nk/customer-pwa run dev",
+    "dev:owner": "npm -w @nk/owner-app run dev",
+    "build": "npm -w @nk/customer-pwa run build && npm -w @nk/owner-app run build && npm -w @nk/backend run build",
+    "test": "npm -w @nk/backend run test"
+  }
+}
