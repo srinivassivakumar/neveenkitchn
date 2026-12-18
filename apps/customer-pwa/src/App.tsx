@@ -118,7 +118,7 @@ function MenuScreen() {
   const { menu, connection } = useMenu();
 
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-6">
+    <main className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-9">
       <div className="flex justify-center">
         <Logo size={200} />
       </div>

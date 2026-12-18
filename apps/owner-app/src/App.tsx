@@ -150,7 +150,7 @@ function Manage({ onLoggedOut }: { onLoggedOut: () => void }) {
   const editing = sheet?.type === "dish" && sheet.key ? draft.find((d) => d.key === sheet.key) : undefined;
 
   return (
-    <main className="mx-auto min-h-screen max-w-md px-4 pb-8 pt-4">
+    <main className="mx-auto min-h-screen max-w-md px-4 pb-8 pt-8">
       <Header
         right={
           <button aria-label="Settings" onClick={() => setSheet({ type: "settings" })} className="p-2">
