@@ -28,7 +28,7 @@ export default defineConfig({
       workbox: {
         // Never cache the API or the live stream; only the app shell.
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/owner/],
         runtimeCaching: [],
       },
     }),

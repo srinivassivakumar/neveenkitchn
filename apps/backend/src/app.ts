@@ -12,6 +12,8 @@ import { requireOwner } from "./middleware/auth.js";
 export interface AppConfig {
   jwtSecret: string;
   staticDir?: string;
+  /** Built owner app, served at /owner for trying the owner view in a browser. */
+  ownerDir?: string;
 }
 
 export function createApp(db: Db, cfg: AppConfig) {
@@ -76,6 +78,11 @@ export function createApp(db: Db, cfg: AppConfig) {
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", version: getMenu(db).version, liveClients: clientCount(), uptime: process.uptime() });
   });
+
+  if (cfg.ownerDir) {
+    app.use("/owner", express.static(cfg.ownerDir, { maxAge: "1h" }));
+    app.get(/^\/owner(\/.*)?$/, (_req, res) => res.sendFile("index.html", { root: cfg.ownerDir }));
+  }
 
   if (cfg.staticDir) {
     app.use(express.static(cfg.staticDir, { maxAge: "1h" }));

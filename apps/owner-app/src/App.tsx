@@ -90,7 +90,6 @@ function Login({ onDone }: { onDone: () => void }) {
 function Manage({ onLoggedOut }: { onLoggedOut: () => void }) {
   const [published, setPublished] = useState<Dish[] | null>(null);
   const [draft, setDraft] = useState<Dish[]>([]);
-  const [window_, setWindow] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
@@ -106,8 +105,6 @@ function Manage({ onLoggedOut }: { onLoggedOut: () => void }) {
       const items = toDraft(m.items);
       setPublished(items);
       setDraft(items);
-      const w = m.items.map(formatWindow).find(Boolean) ?? null;
-      setWindow(w);
     } catch (e) {
       flash((e as Error).message);
       setPublished([]);
@@ -118,6 +115,16 @@ function Manage({ onLoggedOut }: { onLoggedOut: () => void }) {
   }, [load]);
 
   const dirty = useMemo(() => published !== null && signature(draft) !== signature(published), [draft, published]);
+
+  // Availability is "on" when any dish carries a time window; the switch is derived, not stored.
+  const timed = draft.find((d) => d.availableFrom && d.availableUntil);
+  const availOn = !!timed;
+  const window_ = timed ? formatWindow(timed) : null;
+  const clearTimes = () => setDraft((x) => x.map((d) => ({ ...d, availableFrom: null, availableUntil: null })));
+  const applyTimes = (from: string, until: string) => {
+    setDraft((x) => x.map((d) => ({ ...d, availableFrom: from, availableUntil: until })));
+    setSheet(null);
+  };
 
   const update = async () => {
     setBusy(true);
@@ -191,17 +198,32 @@ function Manage({ onLoggedOut }: { onLoggedOut: () => void }) {
             ))}
           </ul>
 
-          <button
-            onClick={() => setSheet({ type: "time" })}
-            className="mt-4 flex w-full items-center gap-3 rounded-xl border border-ink/10 bg-white px-4 py-3 text-left"
-          >
-            <CalendarClock className="text-brand" size={26} />
-            <span className="flex-1">
-              <span className="block font-semibold text-brand">Set availability time</span>
-              {window_ && <span className="block text-sm">{window_}</span>}
-            </span>
-            <ChevronRight className="text-brand" />
-          </button>
+          <div className="mt-4 flex w-full items-center gap-3 rounded-xl border border-ink/10 bg-white px-4 py-3">
+            <button
+              disabled={!availOn}
+              onClick={() => setSheet({ type: "time" })}
+              className="flex flex-1 items-center gap-3 text-left"
+              aria-label="Change availability time"
+            >
+              <CalendarClock className="text-brand" size={26} />
+              <span className="flex-1">
+                <span className="block font-semibold text-brand">Set availability time</span>
+                <span className="block text-sm">{availOn ? window_ : "Off – customers see no times"}</span>
+              </span>
+              {availOn && <ChevronRight className="text-brand" />}
+            </button>
+            <button
+              role="switch"
+              aria-checked={availOn}
+              aria-label="Availability time on or off"
+              onClick={() => (availOn ? clearTimes() : setSheet({ type: "time" }))}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${availOn ? "bg-brand" : "bg-ink/25"}`}
+            >
+              <span
+                className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${availOn ? "left-[1.4rem]" : "left-0.5"}`}
+              />
+            </button>
+          </div>
 
           <button
             onClick={() => setSheet({ type: "dish", key: null })}
@@ -233,13 +255,11 @@ function Manage({ onLoggedOut }: { onLoggedOut: () => void }) {
       )}
       {sheet?.type === "time" && (
         <TimeSheet
-          dishes={draft}
+          initialFrom={timed?.availableFrom ?? "12:00"}
+          initialUntil={timed?.availableUntil ?? "15:00"}
+          count={draft.length}
           onClose={() => setSheet(null)}
-          onApply={(from, until, keys) => {
-            setDraft((x) => x.map((d) => (keys.has(d.key) ? { ...d, availableFrom: from, availableUntil: until } : d)));
-            setWindow(from && until ? formatWindow({ availableFrom: from, availableUntil: until }) : null);
-            setSheet(null);
-          }}
+          onApply={applyTimes}
         />
       )}
       {sheet?.type === "settings" && (
@@ -312,24 +332,20 @@ function DishSheet({
 }
 
 function TimeSheet({
-  dishes,
+  initialFrom,
+  initialUntil,
+  count,
   onApply,
   onClose,
 }: {
-  dishes: Dish[];
-  onApply: (from: string | null, until: string | null, keys: Set<string>) => void;
+  initialFrom: string;
+  initialUntil: string;
+  count: number;
+  onApply: (from: string, until: string) => void;
   onClose: () => void;
 }) {
-  const first = dishes.find((d) => d.availableFrom);
-  const [from, setFrom] = useState(first?.availableFrom ?? "12:00");
-  const [until, setUntil] = useState(first?.availableUntil ?? "15:00");
-  const [picked, setPicked] = useState(() => new Set(dishes.filter((d) => d.availableFrom).map((d) => d.key)));
-  const toggle = (k: string) =>
-    setPicked((p) => {
-      const n = new Set(p);
-      n.has(k) ? n.delete(k) : n.add(k);
-      return n;
-    });
+  const [from, setFrom] = useState(initialFrom);
+  const [until, setUntil] = useState(initialUntil);
   const valid = from < until;
   return (
     <Modal title="Set availability time" onClose={onClose}>
@@ -343,28 +359,17 @@ function TimeSheet({
           <input type="time" value={until} onChange={(e) => setUntil(e.target.value)} className="mt-1 w-full rounded-xl border border-ink/20 bg-white px-3 py-2 text-lg" />
         </label>
       </div>
-      <p className="mt-4 text-sm text-ink/70">Applies to the dishes ticked below. Dishes you add later don&rsquo;t get this time automatically.</p>
-      <ul className="mt-2 divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
-        {dishes.map((d) => (
-          <li key={d.key}>
-            <label className="flex items-center gap-3 px-4 py-2.5">
-              <input type="checkbox" className="h-5 w-5 accent-[#d2712c]" checked={picked.has(d.key)} onChange={() => toggle(d.key)} />
-              {d.name}
-            </label>
-          </li>
-        ))}
-      </ul>
+      <p className="mt-4 text-sm text-ink/70">
+        Applies to all {count} dish{count === 1 ? "" : "es"} on the menu right now. Dishes you add later don&rsquo;t get this time until you apply it again.
+      </p>
       {!valid && <p className="mt-2 text-sm text-red-700">End time must be after start time.</p>}
       <div className="mt-4 flex gap-3">
-        <button
-          onClick={() => onApply(null, null, picked)}
-          className="flex-1 rounded-xl border border-ink/20 py-3 font-semibold"
-        >
-          Clear times
+        <button onClick={onClose} className="flex-1 rounded-xl border border-ink/20 py-3 font-semibold">
+          Cancel
         </button>
         <button
-          disabled={!valid || picked.size === 0}
-          onClick={() => onApply(from, until, picked)}
+          disabled={!valid || count === 0}
+          onClick={() => onApply(from, until)}
           className="flex-1 rounded-xl bg-brand py-3 font-bold text-white disabled:opacity-50"
         >
           Apply

@@ -14,7 +14,7 @@ if (process.env.OWNER_USERNAME && process.env.OWNER_PASSWORD) {
   seedOwner(db, process.env.OWNER_USERNAME, process.env.OWNER_PASSWORD);
 }
 
-const app = createApp(db, { jwtSecret, staticDir: process.env.STATIC_DIR });
+const app = createApp(db, { jwtSecret, staticDir: process.env.STATIC_DIR, ownerDir: process.env.OWNER_DIR });
 startHeartbeat();
 const server = app.listen(port, () => console.log(`Naveen's Kitchen API on :${port}`));
 server.keepAliveTimeout = 65_000;

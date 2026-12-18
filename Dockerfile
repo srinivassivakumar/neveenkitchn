@@ -10,10 +10,11 @@ COPY packages/ui/package.json packages/ui/
 RUN npm ci
 COPY . .
 RUN npm -w @nk/customer-pwa run build && npm -w @nk/backend run build \
+ && OWNER_BASE=/owner/ npm -w @nk/owner-app run build \
  && npm prune --omit=dev
 
 FROM node:22-bookworm-slim
-ENV NODE_ENV=production PORT=3000 DB_PATH=/data/kitchen.db STATIC_DIR=/app/public
+ENV NODE_ENV=production PORT=3000 DB_PATH=/data/kitchen.db STATIC_DIR=/app/public OWNER_DIR=/app/owner
 WORKDIR /app
 RUN mkdir -p /data && chown node:node /data
 COPY --from=build /app/node_modules ./node_modules
@@ -21,6 +22,7 @@ COPY --from=build /app/packages ./packages
 COPY --from=build /app/apps/backend/dist ./apps/backend/dist
 COPY --from=build /app/apps/backend/package.json ./apps/backend/package.json
 COPY --from=build /app/apps/customer-pwa/dist ./public
+COPY --from=build /app/apps/owner-app/dist ./owner
 USER node
 EXPOSE 3000
 VOLUME /data
