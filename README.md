@@ -35,7 +35,7 @@ npm test               # backend tests
 ## How it behaves
 
 - `GET /api/menu` public; `PUT /api/menu` owner only. One **Update menu** press replaces the whole menu and bumps `version`.
-- `GET /api/menu/events` is a Server-Sent Events stream: customers get the new menu instantly. The server sends a keep-alive comment every 15 s so proxies don't close the stream.
+- Customers poll `GET /api/menu` about every 5 s; it is cached for 2 s at the CDN, so a change shows up in roughly 2-8 s and 100+ customers cost the server almost nothing. `GET /api/menu/events` (Server-Sent Events, keep-alive every 15 s) remains for direct connections but is not used through the free Funnel tunnel.
 - `GET /api/health` for monitoring.
 - Availability times are plain labels; dishes are never removed automatically.
 - Login is limited to 10 attempts / 15 min per IP. The owner account is created on first start from `OWNER_USERNAME` / `OWNER_PASSWORD` and the password can then be changed in the app.
