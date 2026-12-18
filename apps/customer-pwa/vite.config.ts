@@ -27,6 +27,11 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // A new version must take over as soon as it installs; otherwise phones keep showing the old
+        // cached copy until every tab/app window is closed.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // Never cache the API or the live stream; only the app shell.
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/owner/],
