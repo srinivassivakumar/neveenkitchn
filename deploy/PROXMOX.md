@@ -61,3 +61,21 @@ OWNER_USER=naveen OWNER_PASS=... MODE=poll RAMP_MS=50 node scripts/load-test.mjs
 ```
 
 Keep `s-maxage` low: it is also how long an edge may show the previous menu after Naveen presses Update menu.
+
+## 6. How it plugs into the server's monitor and auto-fix (as deployed, VM 116 `naveen`)
+
+The Proxmox host runs `/opt/pve-monitor` for every VM. For this project it is wired in at four levels:
+
+| Level | What | Speed |
+|---|---|---|
+| App down | `urlwatch` probes `http://<tailscale-ip>:3000/api/health` (fallback to `192.168.1.116`). After 2 failures it runs `systemctl restart naveens-kitchen` inside the VM through the QEMU guest agent and verifies | noticed in ~25 s, back ~20 s later (tested) |
+| Public address down | `public_checks` "naveen-public" probes `https://naveen.tail9671e7.ts.net/api/health` from the internet side; restarts `naveen-funnel`, then `tailscaled` if it persists | a few minutes |
+| Project functions | `pve-manifest` + `/etc/pve-manifest.d/10-naveen.json`: menu API, login path, database integrity, backup freshness, timers, CloudFront edge; plus host-side checks of the CloudFront landing page, `/api/menu` and `/owner/` | each main monitor cycle |
+| VM stopped | main monitor starts it (`should_run`). That timer is **hourly** on this server, so a fully stopped VM can wait up to an hour | up to 1 h |
+
+Reinstall or repair the VM side at any time: `sudo bash /opt/naveens-kitchen/deploy/install-monitoring.sh`.
+
+- **Address:** `192.168.1.116`, static through the Proxmox cloud-init drive (`qm set 116 --ipconfig0 ip=192.168.1.116/24,gw=192.168.1.1`). Make a DHCP reservation for it in the router so no other device can take it.
+- **Sizing:** set by the server's own `onboard-vm.sh` (2 vCPU / 2 GB floor that grows under load), not by hand.
+- **Backups:** the VM is in the nightly Proxmox backup job; the in-VM nightly SQLite copy (`/var/backups/naveens-kitchen`) is a second, faster restore point.
+- **CloudFront is not auto-repaired** on purpose: an AWS-side problem must not trigger tailscaled restarts. It is checked (alert only) from the manifest.
