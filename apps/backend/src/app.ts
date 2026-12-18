@@ -61,7 +61,9 @@ export function createApp(db: Db, cfg: AppConfig) {
   });
 
   app.get("/api/menu", (_req, res) => {
-    res.set("Cache-Control", "no-store");
+    // Browsers always revalidate; a CDN may serve the same copy for 2 s so hundreds of
+    // customers polling cost the origin only a handful of requests per second.
+    res.set("Cache-Control", "public, max-age=0, s-maxage=2");
     res.json(getMenu(db));
   });
 
