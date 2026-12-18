@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: "Naveen's Kitchen",
   webDir: "dist",
   backgroundColor: "#fcf5ea",
-  android: { allowMixedContent: false },
+  android: { allowMixedContent: false, adjustMarginsForEdgeToEdge: "force" },
 };
 
 export default config;

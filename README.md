@@ -42,16 +42,22 @@ npm test               # backend tests
 
 ## Android APK (owner)
 
+The Android project is committed in `apps/owner-app/android`. Requirements: JDK 21 and the Android SDK (platform 35). Build from a folder path **without an apostrophe**.
+
 ```bash
+export JAVA_HOME=<jdk-21>  ANDROID_HOME=<android-sdk>
 cd apps/owner-app
-# VITE_API_URL must be the public https URL of the server
-VITE_API_URL=https://your-public-url npm run build
-npx cap add android      # first time only
+VITE_API_URL=https://d142zvqo4sj9pg.cloudfront.net npm run build   # the public URL is baked into the app
 npx cap sync android
-cd android && ./gradlew assembleDebug   # APK under app/build/outputs/apk/debug/
+cd android && ./gradlew assembleDebug        # gradlew.bat on Windows
+# APK: android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Sideload the APK onto Naveen's phone. No Play Store account is needed. Keep any release keystore out of git and back it up.
+Sideload the APK onto Naveen's phone (no Play Store account needed). The project sets `adjustMarginsForEdgeToEdge: "force"` and dark status-bar icons so the app is not drawn under the Android 15 status bar. Keep any release keystore out of git and back it up.
+
+## QR code
+
+`npm run qr -- https://d142zvqo4sj9pg.cloudfront.net/` writes `assets/qr/naveens-kitchen-qr.png` and `.svg`. Regenerate it if the public URL ever changes.
 
 ## Deploy
 

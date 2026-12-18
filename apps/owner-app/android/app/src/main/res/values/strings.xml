@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Naveen\'s Kitchen</string>
+    <string name="title_activity_main">Naveen\'s Kitchen</string>
+    <string name="package_name">com.naveenskitchen.owner</string>
+    <string name="custom_url_scheme">com.naveenskitchen.owner</string>
+</resources>
