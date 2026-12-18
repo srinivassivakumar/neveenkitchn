@@ -7,7 +7,7 @@
     "sharp": "^0.33.5"
   },
   "scripts": {
-    "icons": "node scripts/make-icons.mjs",
+    "icons": "node scripts/make-app-icons.mjs",
     "qr": "node scripts/make-qr.mjs",
     "dev:backend": "npm -w @nk/backend run dev",
     "dev:pwa": "npm -w @nk/customer-pwa run dev",
