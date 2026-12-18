@@ -85,7 +85,10 @@ export function createApp(db: Db, cfg: AppConfig) {
   const staticOpts = {
     maxAge: "1h",
     setHeaders: (res: express.Response, filePath: string) => {
-      if (/(\.html|sw\.js|registerSW\.js|\.webmanifest)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache");
+      // app shell, manifest and the root-level icons (hashed files under /assets/ stay long-cached)
+      if (/(\.html|sw\.js|registerSW\.js|\.webmanifest|[\\/](icon-[^\\/]+|favicon|apple-touch-icon)\.png)$/.test(filePath)) {
+        res.setHeader("Cache-Control", "no-cache");
+      }
     },
   };
 
