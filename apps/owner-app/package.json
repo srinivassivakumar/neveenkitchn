@@ -12,6 +12,7 @@
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0",
+    "@capacitor/keyboard": "^7.0.6",
     "@nk/types": "*",
     "@nk/ui": "*",
     "lucide-react": "^0.460.0",

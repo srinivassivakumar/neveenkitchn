@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarClock, ChevronRight, Pencil, Plus, Settings as SettingsIcon, X } from "lucide-react";
+import { Keyboard } from "@capacitor/keyboard";
 import { Logo } from "@nk/ui";
 import { formatWindow } from "@nk/types";
 import * as api from "./api";
@@ -282,11 +283,32 @@ function Manage({ onLoggedOut }: { onLoggedOut: () => void }) {
   );
 }
 
+/** Height of the on-screen keyboard in px (0 when hidden). The Android window does not resize for it. */
+function useKeyboardHeight() {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const subs = [
+      Keyboard.addListener("keyboardWillShow", (e) => setH(e.keyboardHeight)),
+      Keyboard.addListener("keyboardWillHide", () => setH(0)),
+    ];
+    return () => subs.forEach((s) => void s.then((l) => l.remove()));
+  }, []);
+  return h;
+}
+
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const kb = useKeyboardHeight();
   return (
-    <div className="fixed inset-0 z-10 flex items-end bg-black/40" onClick={onClose} role="dialog" aria-label={title}>
+    <div
+      className="fixed inset-0 z-10 flex items-end bg-black/40"
+      style={{ paddingBottom: kb }}
+      onClick={onClose}
+      role="dialog"
+      aria-label={title}
+    >
       <div
-        className="mx-auto max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-cream p-5"
+        className="mx-auto w-full max-w-md overflow-y-auto rounded-t-2xl bg-cream p-5"
+        style={{ maxHeight: `calc(100% - ${kb ? 16 : 0}px)` }}
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="mb-4 text-xl font-bold">{title}</h2>
