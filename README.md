@@ -40,6 +40,7 @@ npm test               # backend tests
 
 ## How it behaves
 
+- Menu has four meals (Breakfast, Lunch, Snacks, Dinner). A dish can be in several meals; each meal has its own time window and on/off switch. The customer app marks the meal whose window contains the device clock as Live; overlapping windows are rejected (400). Apps older than meals still work: a PUT without `meals` keeps the saved meal setup.
 - `GET /api/menu` public; `PUT /api/menu` owner only. One **Update menu** press replaces the whole menu and bumps `version`.
 - Customers poll `GET /api/menu` about every 5 s; it is cached for 2 s at the CDN, so a change shows up in roughly 2-8 s and 100+ customers cost the server almost nothing. `GET /api/menu/events` (Server-Sent Events, keep-alive every 15 s) remains for direct connections but is not used through the free Funnel tunnel.
 - `GET /api/health` for monitoring.

@@ -153,7 +153,7 @@ function MenuScreen() {
               <span
                 className={`h-3 w-3 rounded-full ${connection === "live" ? "bg-live" : "animate-pulse bg-ink/30"}`}
               />
-              {connection === "live" ? "Live" : "Connecting"}
+              {connection === "live" ? "Connected" : "Connecting"}
             </>
           )}
         </span>
