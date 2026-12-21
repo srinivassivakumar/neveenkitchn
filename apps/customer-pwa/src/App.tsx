@@ -159,6 +159,15 @@ function MenuScreen() {
         </span>
       </div>
 
+      {menu && !live && (
+        <p
+          role="status"
+          className="mt-3 rounded-xl border-2 border-ink/15 bg-white px-4 py-3 text-center text-xl font-bold text-ink/70"
+        >
+          Closed right now
+        </p>
+      )}
+
       {menu && (
         <div className="mt-4 space-y-3">
           {MEALS.map((m) => {
