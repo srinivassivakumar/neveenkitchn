@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Logo } from "@nk/ui";
-import { formatWindow } from "@nk/types";
-import { WifiOff } from "lucide-react";
+import { MEALS, MEAL_LABEL, formatWindow, liveMeal, nextMeal, type Meal } from "@nk/types";
+import { ChevronDown, ChevronRight, WifiOff } from "lucide-react";
 import { useMenu } from "./useMenu";
 
 interface InstallPromptEvent extends Event {
@@ -116,6 +116,18 @@ function Landing() {
 
 function MenuScreen() {
   const { menu, connection } = useMenu();
+  const [now, setNow] = useState(() => new Date());
+  const [picked, setPicked] = useState<Meal | null>(null); // the meal the customer opened themselves
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const settings = menu?.meals ?? [];
+  const live = liveMeal(settings, now);
+  const dishesOf = (m: Meal) => (menu?.items ?? []).filter((i) => (i.meals ?? ["lunch"]).includes(m));
+  // Open the live meal; else the one starting next; else the first meal that has dishes.
+  const open: Meal | null = picked ?? live ?? nextMeal(settings, now) ?? MEALS.find((m) => dishesOf(m).length > 0) ?? null;
 
   return (
     <main className="mx-auto min-h-screen max-w-md px-4 pb-10 pt-9">
@@ -125,7 +137,7 @@ function MenuScreen() {
       <hr className="mt-4 border-ink/10" />
 
       <div className="mt-5 flex items-center justify-between">
-        <h1 className="text-3xl font-extrabold">Currently serving</h1>
+        <h1 className="text-3xl font-extrabold">Menu</h1>
         <span
           className={`flex items-center gap-1.5 text-lg font-semibold ${
             connection === "live" ? "text-live" : "text-ink/50"
@@ -147,24 +159,49 @@ function MenuScreen() {
         </span>
       </div>
 
-      {menu && menu.items.length === 0 && (
-        <p className="mt-10 rounded-xl border border-ink/10 bg-white p-6 text-center text-lg">
-          Nothing listed right now. Please check back soon!
-        </p>
-      )}
-
-      {menu && menu.items.length > 0 && (
-        <ul className="mt-4 divide-y divide-ink/10 rounded-xl border border-ink/10 bg-white">
-          {menu.items.map((item) => {
-            const window_ = formatWindow(item);
+      {menu && (
+        <div className="mt-4 space-y-3">
+          {MEALS.map((m) => {
+            const s = settings.find((x) => x.meal === m);
+            const win = s ? formatWindow(s) : null;
+            const dishes = dishesOf(m);
+            const isOpen = open === m;
             return (
-              <li key={item.id} className="px-4 py-3">
-                <div className="text-xl font-medium">{item.name}</div>
-                {window_ && <div className="text-sm text-ink/70">Available between {window_}</div>}
-              </li>
+              <section key={m} className="overflow-hidden rounded-xl border-2 border-brand bg-white">
+                <button
+                  onClick={() => setPicked(m)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center gap-3 px-5 py-4 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-2xl font-bold">{MEAL_LABEL[m]}</span>
+                    {win && <span className="block text-sm text-ink/70">{win}</span>}
+                  </span>
+                  {live === m && (
+                    <span className="flex items-center gap-1.5 rounded-md bg-green-100 px-2 py-0.5 text-sm font-bold text-live">
+                      <span className="h-2 w-2 rounded-full bg-live" /> Live
+                    </span>
+                  )}
+                  {isOpen ? <ChevronDown className="text-brand" /> : <ChevronRight className="text-brand" />}
+                </button>
+                {isOpen && (
+                  <ul className="divide-y divide-ink/10 border-t border-ink/10">
+                    {dishes.length === 0 && (
+                      <li className="px-5 py-4 text-center text-ink/70">
+                        Nothing listed for {MEAL_LABEL[m].toLowerCase()} right now.
+                      </li>
+                    )}
+                    {dishes.map((item) => (
+                      <li key={item.id} className="px-5 py-3 text-xl font-medium">
+                        {item.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             );
           })}
-        </ul>
+        </div>
       )}
     </main>
   );

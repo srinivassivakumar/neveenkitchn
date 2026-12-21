@@ -18,8 +18,17 @@ export const menuItems = sqliteTable("menu_items", {
   availableFrom: text("available_from"),
   availableUntil: text("available_until"),
   displayOrder: integer("display_order").notNull(),
+  /** Comma-separated meals the dish is served in, e.g. "breakfast,snacks". */
+  meals: text("meals").notNull().default("lunch"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
+});
+
+export const mealSettings = sqliteTable("meal_settings", {
+  meal: text("meal").primaryKey(),
+  active: integer("active").notNull().default(0),
+  fromTime: text("from_time"),
+  untilTime: text("until_time"),
 });
 
 export const menuMetadata = sqliteTable("menu_metadata", {
@@ -53,8 +62,20 @@ export function openDb(path: string) {
       version INTEGER NOT NULL,
       last_published_at TEXT
     );
+    CREATE TABLE IF NOT EXISTS meal_settings (
+      meal TEXT PRIMARY KEY,
+      active INTEGER NOT NULL DEFAULT 0,
+      from_time TEXT,
+      until_time TEXT
+    );
     INSERT OR IGNORE INTO menu_metadata (id, version, last_published_at) VALUES (1, 0, NULL);
+    INSERT OR IGNORE INTO meal_settings (meal) VALUES ('breakfast'), ('lunch'), ('snacks'), ('dinner');
   `);
+  // Databases created before meals existed: dishes land in lunch until Naveen moves them.
+  const cols = sqlite.prepare("PRAGMA table_info(menu_items)").all() as { name: string }[];
+  if (!cols.some((c) => c.name === "meals")) {
+    sqlite.exec("ALTER TABLE menu_items ADD COLUMN meals TEXT NOT NULL DEFAULT 'lunch'");
+  }
   return { sqlite, db: drizzle(sqlite) };
 }
 

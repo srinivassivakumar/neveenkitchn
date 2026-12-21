@@ -101,17 +101,18 @@ console.log(`connected: ${connected}/${N} after ${((Date.now() - t0) / 1000).toF
 
 const { token } = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ username: OWNER_USER, password: OWNER_PASS }) });
 const original = await api("/api/menu");
-const originalItems = original.items.map(({ name, availableFrom, availableUntil }) => ({ name, availableFrom, availableUntil }));
+const originalItems = original.items.map(({ name, meals }) => ({ name, meals }));
+const originalMeals = original.meals;
 
 const lat = [];
 let missed = 0;
 for (let k = 1; k <= PUBLISHES; k++) {
   const items = [
     ...originalItems,
-    { name: `Load test dish ${k}`, availableFrom: k % 2 ? "12:00" : null, availableUntil: k % 2 ? "15:00" : null },
+    { name: `Load test dish ${k}`, meals: k % 2 ? ["lunch"] : ["breakfast", "dinner"] },
   ];
   const ts = Date.now();
-  const menu = await api("/api/menu", { method: "PUT", body: JSON.stringify({ items }) }, token);
+  const menu = await api("/api/menu", { method: "PUT", body: JSON.stringify({ items, meals: originalMeals }) }, token);
   sent.set(menu.version, ts);
   await new Promise((r) => setTimeout(r, MODE === "poll" ? 11000 : 4000));
   for (const c of clients) {
@@ -127,7 +128,7 @@ if (HOLD > 0) {
   await new Promise((r) => setTimeout(r, HOLD * 1000));
 }
 
-await api("/api/menu", { method: "PUT", body: JSON.stringify({ items: originalItems }) }, token); // restore
+await api("/api/menu", { method: "PUT", body: JSON.stringify({ items: originalItems, meals: originalMeals }) }, token); // restore
 await new Promise((r) => setTimeout(r, 3000));
 ac.abort();
 
